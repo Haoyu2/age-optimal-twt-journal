@@ -1,0 +1,361 @@
+regime,n,seed,ef_placed,density,gamma,levels,verdict,how
+het,8,1,8,0.7720,0.2059,3,packable,earliest-fit (Theorem 1 holds)
+het,8,2,8,0.7567,0.2716,3,packable,earliest-fit
+het,8,3,8,0.8075,0.2692,3,packable,earliest-fit
+het,8,4,8,0.7434,0.2703,3,packable,earliest-fit
+het,8,5,8,0.7586,0.5156,4,packable,earliest-fit
+het,8,6,7,0.7928,0.6391,4,packable,exact search (7 nodes)
+het,8,7,8,0.7409,0.4698,3,packable,earliest-fit
+het,8,8,8,0.7548,0.4361,3,packable,earliest-fit
+het,8,9,8,0.7803,0.4744,3,packable,earliest-fit
+het,8,10,8,0.7442,0.4465,4,packable,earliest-fit
+het,8,11,8,0.7982,0.2128,3,packable,earliest-fit
+het,8,12,8,0.7373,0.3754,4,packable,earliest-fit
+het,8,13,8,0.7378,0.2649,3,packable,earliest-fit
+het,8,14,8,0.7912,0.2110,3,packable,earliest-fit
+het,8,15,8,0.7701,0.1978,3,packable,earliest-fit (Theorem 1 holds)
+het,8,16,8,0.7853,0.4748,3,packable,earliest-fit
+het,8,17,8,0.7538,0.7762,4,packable,earliest-fit
+het,8,18,8,0.7286,0.1582,3,packable,earliest-fit (Theorem 1 holds)
+het,8,19,8,0.7233,0.5412,4,packable,earliest-fit
+het,8,20,8,0.7637,0.3924,4,packable,earliest-fit
+het,8,21,8,0.7837,0.1742,2,packable,earliest-fit (Theorem 1 holds)
+het,8,22,8,0.7315,0.2179,3,packable,earliest-fit (Theorem 1 holds)
+het,8,23,8,0.8308,0.6968,3,packable,earliest-fit
+het,8,24,8,0.8037,0.4696,3,packable,earliest-fit
+het,8,25,8,0.7017,0.1276,2,packable,earliest-fit (Theorem 1 holds)
+het,8,26,8,0.7779,0.5739,3,packable,earliest-fit
+het,8,27,8,0.8115,0.4537,3,packable,earliest-fit
+het,8,28,7,0.8243,0.4396,4,unpackable,exact search exhausted (18 nodes)
+het,8,29,8,0.7747,0.1307,2,packable,earliest-fit (Theorem 1 holds)
+het,8,30,8,0.7691,0.2919,3,packable,earliest-fit
+het,16,1,16,0.7790,0.1965,4,packable,earliest-fit (Theorem 1 holds)
+het,16,2,16,0.7547,0.1601,3,packable,earliest-fit (Theorem 1 holds)
+het,16,3,16,0.7955,0.1287,3,packable,earliest-fit (Theorem 1 holds)
+het,16,4,16,0.7189,0.2381,3,packable,earliest-fit (Theorem 1 holds)
+het,16,5,16,0.7553,0.3329,4,packable,earliest-fit
+het,16,6,16,0.7361,0.1739,4,packable,earliest-fit (Theorem 1 holds)
+het,16,7,16,0.7553,0.2409,3,packable,earliest-fit (Theorem 1 holds)
+het,16,8,16,0.7479,0.2197,3,packable,earliest-fit (Theorem 1 holds)
+het,16,9,16,0.7744,0.2023,3,packable,earliest-fit (Theorem 1 holds)
+het,16,10,16,0.7939,0.2400,3,packable,earliest-fit
+het,16,11,16,0.7377,0.1781,4,packable,earliest-fit (Theorem 1 holds)
+het,16,12,16,0.7725,0.2308,2,packable,earliest-fit
+het,16,13,16,0.7161,0.1208,3,packable,earliest-fit (Theorem 1 holds)
+het,16,14,16,0.7350,0.1829,4,packable,earliest-fit (Theorem 1 holds)
+het,16,15,16,0.8077,0.1963,3,packable,earliest-fit
+het,16,16,16,0.7469,0.3664,4,packable,earliest-fit
+het,16,17,16,0.7388,0.2343,3,packable,earliest-fit (Theorem 1 holds)
+het,16,18,16,0.7665,0.1943,3,packable,earliest-fit (Theorem 1 holds)
+het,16,19,16,0.7681,0.2282,3,packable,earliest-fit (Theorem 1 holds)
+het,16,20,16,0.7419,0.2736,3,packable,earliest-fit
+het,16,21,16,0.7718,0.1486,3,packable,earliest-fit (Theorem 1 holds)
+het,16,22,16,0.7660,0.2012,3,packable,earliest-fit (Theorem 1 holds)
+het,16,23,16,0.7720,0.2607,3,packable,earliest-fit
+het,16,24,16,0.7083,0.1247,3,packable,earliest-fit (Theorem 1 holds)
+het,16,25,16,0.7351,0.2012,3,packable,earliest-fit (Theorem 1 holds)
+het,16,26,16,0.7286,0.2128,3,packable,earliest-fit (Theorem 1 holds)
+het,16,27,16,0.7692,0.2657,3,packable,earliest-fit
+het,16,28,16,0.7420,0.1060,3,packable,earliest-fit (Theorem 1 holds)
+het,16,29,16,0.7270,0.1302,3,packable,earliest-fit (Theorem 1 holds)
+het,16,30,16,0.7513,0.5543,4,packable,earliest-fit
+het,32,1,32,0.7381,0.0968,4,packable,earliest-fit (Theorem 1 holds)
+het,32,2,32,0.7125,0.0845,4,packable,earliest-fit (Theorem 1 holds)
+het,32,3,32,0.7644,0.0741,3,packable,earliest-fit (Theorem 1 holds)
+het,32,4,32,0.7348,0.0975,3,packable,earliest-fit (Theorem 1 holds)
+het,32,5,32,0.7616,0.1821,4,packable,earliest-fit (Theorem 1 holds)
+het,32,6,32,0.7350,0.0985,4,packable,earliest-fit (Theorem 1 holds)
+het,32,7,32,0.7257,0.2608,4,packable,earliest-fit (Theorem 1 holds)
+het,32,8,32,0.7302,0.1738,4,packable,earliest-fit (Theorem 1 holds)
+het,32,9,32,0.7561,0.0917,3,packable,earliest-fit (Theorem 1 holds)
+het,32,10,32,0.7640,0.1245,3,packable,earliest-fit (Theorem 1 holds)
+het,32,11,32,0.7460,0.1308,4,packable,earliest-fit (Theorem 1 holds)
+het,32,12,32,0.7415,0.1137,3,packable,earliest-fit (Theorem 1 holds)
+het,32,13,32,0.7368,0.1104,3,packable,earliest-fit (Theorem 1 holds)
+het,32,14,32,0.7536,0.1347,4,packable,earliest-fit (Theorem 1 holds)
+het,32,15,32,0.7607,0.1009,3,packable,earliest-fit (Theorem 1 holds)
+het,32,16,32,0.7279,0.1374,4,packable,earliest-fit (Theorem 1 holds)
+het,32,17,32,0.7644,0.1204,3,packable,earliest-fit (Theorem 1 holds)
+het,32,18,32,0.7504,0.2254,4,packable,earliest-fit (Theorem 1 holds)
+het,32,19,32,0.7179,0.0902,3,packable,earliest-fit (Theorem 1 holds)
+het,32,20,32,0.7452,0.2634,4,packable,earliest-fit
+het,32,21,32,0.7536,0.1055,4,packable,earliest-fit (Theorem 1 holds)
+het,32,22,32,0.7742,0.1002,3,packable,earliest-fit (Theorem 1 holds)
+het,32,23,32,0.7395,0.1141,3,packable,earliest-fit (Theorem 1 holds)
+het,32,24,32,0.7511,0.0708,3,packable,earliest-fit (Theorem 1 holds)
+het,32,25,32,0.7161,0.0990,3,packable,earliest-fit (Theorem 1 holds)
+het,32,26,32,0.7437,0.1071,3,packable,earliest-fit (Theorem 1 holds)
+het,32,27,32,0.7677,0.1357,3,packable,earliest-fit (Theorem 1 holds)
+het,32,28,32,0.7334,0.0524,3,packable,earliest-fit (Theorem 1 holds)
+het,32,29,32,0.7487,0.1395,4,packable,earliest-fit (Theorem 1 holds)
+het,32,30,32,0.7385,0.1322,4,packable,earliest-fit (Theorem 1 holds)
+het,64,1,64,0.7291,0.1334,4,packable,earliest-fit (Theorem 1 holds)
+het,64,2,64,0.7364,0.0703,4,packable,earliest-fit (Theorem 1 holds)
+het,64,3,64,0.7451,0.1034,4,packable,earliest-fit (Theorem 1 holds)
+het,64,4,64,0.7287,0.0463,3,packable,earliest-fit (Theorem 1 holds)
+het,64,5,64,0.7405,0.0943,4,packable,earliest-fit (Theorem 1 holds)
+het,64,6,64,0.7495,0.0928,4,packable,earliest-fit (Theorem 1 holds)
+het,64,7,64,0.7207,0.1380,4,packable,earliest-fit (Theorem 1 holds)
+het,64,8,64,0.7517,0.1339,4,packable,earliest-fit (Theorem 1 holds)
+het,64,9,64,0.7175,0.0494,3,packable,earliest-fit (Theorem 1 holds)
+het,64,10,64,0.7296,0.1179,4,packable,earliest-fit (Theorem 1 holds)
+het,64,11,64,0.7345,0.1336,4,packable,earliest-fit (Theorem 1 holds)
+het,64,12,64,0.7465,0.0867,3,packable,earliest-fit (Theorem 1 holds)
+het,64,13,64,0.7334,0.1351,4,packable,earliest-fit (Theorem 1 holds)
+het,64,14,64,0.7362,0.0673,4,packable,earliest-fit (Theorem 1 holds)
+het,64,15,64,0.7366,0.1000,4,packable,earliest-fit (Theorem 1 holds)
+het,64,16,64,0.7316,0.0992,4,packable,earliest-fit (Theorem 1 holds)
+het,64,17,64,0.7424,0.0628,3,packable,earliest-fit (Theorem 1 holds)
+het,64,18,64,0.7081,0.0652,3,packable,earliest-fit (Theorem 1 holds)
+het,64,19,64,0.7376,0.0991,4,packable,earliest-fit (Theorem 1 holds)
+het,64,20,64,0.7311,0.1326,4,packable,earliest-fit (Theorem 1 holds)
+het,64,21,64,0.7549,0.1004,4,packable,earliest-fit (Theorem 1 holds)
+het,64,22,64,0.7441,0.0495,3,packable,earliest-fit (Theorem 1 holds)
+het,64,23,64,0.7426,0.0658,3,packable,earliest-fit (Theorem 1 holds)
+het,64,24,64,0.7470,0.0339,3,packable,earliest-fit (Theorem 1 holds)
+het,64,25,64,0.7427,0.0613,3,packable,earliest-fit (Theorem 1 holds)
+het,64,26,64,0.7312,0.0546,3,packable,earliest-fit (Theorem 1 holds)
+het,64,27,64,0.7275,0.0616,3,packable,earliest-fit (Theorem 1 holds)
+het,64,28,64,0.7306,0.0706,3,packable,earliest-fit (Theorem 1 holds)
+het,64,29,64,0.7264,0.0976,4,packable,earliest-fit (Theorem 1 holds)
+het,64,30,64,0.7307,0.1278,4,packable,earliest-fit (Theorem 1 holds)
+unif,8,1,8,0.7743,0.2521,2,packable,earliest-fit
+unif,8,2,8,0.7949,0.1427,2,packable,earliest-fit (Theorem 1 holds)
+unif,8,3,8,0.7821,0.2786,2,packable,earliest-fit
+unif,8,4,8,0.8117,0.1898,2,packable,earliest-fit
+unif,8,5,8,0.7615,0.6000,3,packable,earliest-fit
+unif,8,6,8,0.8035,0.1500,2,packable,earliest-fit (Theorem 1 holds)
+unif,8,7,8,0.8035,0.1500,2,packable,earliest-fit (Theorem 1 holds)
+unif,8,8,8,0.7384,0.6000,3,packable,earliest-fit
+unif,8,9,8,0.8021,0.5417,3,packable,earliest-fit
+unif,8,10,8,0.7286,0.1500,2,packable,earliest-fit (Theorem 1 holds)
+unif,8,11,8,0.8571,0.1500,2,packable,earliest-fit
+unif,8,12,8,0.7350,0.2100,2,packable,earliest-fit (Theorem 1 holds)
+unif,8,13,8,0.7393,0.3000,3,packable,earliest-fit
+unif,8,14,8,0.7650,0.2100,2,packable,earliest-fit (Theorem 1 holds)
+unif,8,15,8,0.7928,0.1500,2,packable,earliest-fit (Theorem 1 holds)
+unif,8,16,8,0.7823,0.1336,2,packable,earliest-fit (Theorem 1 holds)
+unif,8,17,8,0.7928,0.1500,2,packable,earliest-fit (Theorem 1 holds)
+unif,8,18,8,0.7714,0.2786,2,packable,earliest-fit
+unif,8,19,8,0.8131,0.1876,2,packable,earliest-fit
+unif,8,20,8,0.7393,0.3000,3,packable,earliest-fit
+unif,8,21,8,0.7862,0.2762,2,packable,earliest-fit
+unif,8,22,8,0.7955,0.2931,3,packable,earliest-fit
+unif,8,23,8,0.8085,0.1489,2,packable,earliest-fit (Theorem 1 holds)
+unif,8,24,8,0.7223,0.2661,3,packable,earliest-fit (Theorem 1 holds)
+unif,8,25,8,0.7125,0.2100,3,packable,earliest-fit (Theorem 1 holds)
+unif,8,26,8,0.8035,0.1500,2,packable,earliest-fit (Theorem 1 holds)
+unif,8,27,8,0.7435,0.2891,3,packable,earliest-fit
+unif,8,28,8,0.7821,0.2786,2,packable,earliest-fit
+unif,8,29,8,0.8070,0.1887,2,packable,earliest-fit (Theorem 1 holds)
+unif,8,30,8,0.7435,0.2739,3,packable,earliest-fit
+unif,16,1,16,0.7533,0.1475,3,packable,earliest-fit (Theorem 1 holds)
+unif,16,2,16,0.7447,0.0719,2,packable,earliest-fit (Theorem 1 holds)
+unif,16,3,16,0.7696,0.2616,3,packable,earliest-fit
+unif,16,4,16,0.7546,0.2783,3,packable,earliest-fit
+unif,16,5,16,0.8035,0.2786,3,packable,earliest-fit
+unif,16,6,16,0.7821,0.2786,3,packable,earliest-fit
+unif,16,7,16,0.7875,0.2786,3,packable,earliest-fit
+unif,16,8,16,0.7339,0.2786,3,packable,earliest-fit
+unif,16,9,16,0.8089,0.2786,3,packable,earliest-fit
+unif,16,10,16,0.7354,0.1030,2,packable,earliest-fit (Theorem 1 holds)
+unif,16,11,16,0.8166,0.1494,3,packable,earliest-fit (Theorem 1 holds)
+unif,16,12,16,0.7312,0.1950,3,packable,earliest-fit (Theorem 1 holds)
+unif,16,13,16,0.7500,0.2786,3,packable,earliest-fit
+unif,16,14,16,0.7387,0.1050,3,packable,earliest-fit (Theorem 1 holds)
+unif,16,15,16,0.7714,0.2786,3,packable,earliest-fit
+unif,16,16,16,0.7710,0.2765,3,packable,earliest-fit
+unif,16,17,16,0.7881,0.1348,2,packable,earliest-fit (Theorem 1 holds)
+unif,16,18,16,0.7821,0.1393,2,packable,earliest-fit (Theorem 1 holds)
+unif,16,19,16,0.7982,0.2786,3,packable,earliest-fit
+unif,16,20,16,0.7525,0.1494,3,packable,earliest-fit (Theorem 1 holds)
+unif,16,21,16,0.7714,0.2786,3,packable,earliest-fit
+unif,16,22,16,0.7779,0.1830,3,packable,earliest-fit (Theorem 1 holds)
+unif,16,23,16,0.7768,0.2786,3,packable,earliest-fit
+unif,16,24,16,0.7393,0.2786,3,packable,earliest-fit
+unif,16,25,16,0.7535,0.1796,3,packable,earliest-fit (Theorem 1 holds)
+unif,16,26,16,0.7875,0.2786,3,packable,earliest-fit
+unif,16,27,16,0.7660,0.2786,3,packable,earliest-fit
+unif,16,28,16,0.7688,0.1858,3,packable,earliest-fit (Theorem 1 holds)
+unif,16,29,16,0.7768,0.0964,2,packable,earliest-fit (Theorem 1 holds)
+unif,16,30,16,0.7660,0.2786,3,packable,earliest-fit
+unif,32,1,32,0.7687,0.0964,3,packable,earliest-fit (Theorem 1 holds)
+unif,32,2,32,0.7818,0.1388,3,packable,earliest-fit (Theorem 1 holds)
+unif,32,3,32,0.7795,0.1393,3,packable,earliest-fit (Theorem 1 holds)
+unif,32,4,32,0.7821,0.1393,3,packable,earliest-fit (Theorem 1 holds)
+unif,32,5,32,0.8009,0.1393,3,packable,earliest-fit (Theorem 1 holds)
+unif,32,6,32,0.7612,0.0926,3,packable,earliest-fit (Theorem 1 holds)
+unif,32,7,32,0.7774,0.1380,3,packable,earliest-fit (Theorem 1 holds)
+unif,32,8,32,0.7501,0.1388,3,packable,earliest-fit (Theorem 1 holds)
+unif,32,9,32,0.7955,0.1393,3,packable,earliest-fit (Theorem 1 holds)
+unif,32,10,32,0.7929,0.0696,2,packable,earliest-fit (Theorem 1 holds)
+unif,32,11,32,0.7929,0.0964,3,packable,earliest-fit (Theorem 1 holds)
+unif,32,12,32,0.8172,0.1380,3,packable,earliest-fit (Theorem 1 holds)
+unif,32,13,32,0.7420,0.1393,3,packable,earliest-fit (Theorem 1 holds)
+unif,32,14,32,0.7802,0.0607,2,packable,earliest-fit (Theorem 1 holds)
+unif,32,15,32,0.7795,0.1393,3,packable,earliest-fit (Theorem 1 holds)
+unif,32,16,32,0.7869,0.1291,3,packable,earliest-fit (Theorem 1 holds)
+unif,32,17,32,0.7739,0.0671,2,packable,earliest-fit (Theorem 1 holds)
+unif,32,18,32,0.7678,0.1386,3,packable,earliest-fit (Theorem 1 holds)
+unif,32,19,32,0.7848,0.1393,3,packable,earliest-fit (Theorem 1 holds)
+unif,32,20,32,0.7612,0.1346,3,packable,earliest-fit (Theorem 1 holds)
+unif,32,21,32,0.7702,0.1322,3,packable,earliest-fit (Theorem 1 holds)
+unif,32,22,32,0.7876,0.1365,3,packable,earliest-fit (Theorem 1 holds)
+unif,32,23,32,0.7554,0.1393,3,packable,earliest-fit (Theorem 1 holds)
+unif,32,24,32,0.7464,0.1376,3,packable,earliest-fit (Theorem 1 holds)
+unif,32,25,32,0.7714,0.1393,3,packable,earliest-fit (Theorem 1 holds)
+unif,32,26,32,0.7768,0.1393,3,packable,earliest-fit (Theorem 1 holds)
+unif,32,27,32,0.7880,0.1352,3,packable,earliest-fit (Theorem 1 holds)
+unif,32,28,32,0.7673,0.0953,3,packable,earliest-fit (Theorem 1 holds)
+unif,32,29,32,0.7915,0.1381,3,packable,earliest-fit (Theorem 1 holds)
+unif,32,30,32,0.7795,0.1393,3,packable,earliest-fit (Theorem 1 holds)
+unif,64,1,64,0.7701,0.0696,3,packable,earliest-fit (Theorem 1 holds)
+unif,64,2,64,0.7659,0.0681,3,packable,earliest-fit (Theorem 1 holds)
+unif,64,3,64,0.7497,0.0682,3,packable,earliest-fit (Theorem 1 holds)
+unif,64,4,64,0.7871,0.0664,3,packable,earliest-fit (Theorem 1 holds)
+unif,64,5,64,0.7959,0.0694,3,packable,earliest-fit (Theorem 1 holds)
+unif,64,6,64,0.7741,0.0696,3,packable,earliest-fit (Theorem 1 holds)
+unif,64,7,64,0.7781,0.0696,3,packable,earliest-fit (Theorem 1 holds)
+unif,64,8,64,0.7607,0.0696,3,packable,earliest-fit (Theorem 1 holds)
+unif,64,9,64,0.7888,0.0696,3,packable,earliest-fit (Theorem 1 holds)
+unif,64,10,64,0.7704,0.0694,3,packable,earliest-fit (Theorem 1 holds)
+unif,64,11,64,0.7678,0.0694,3,packable,earliest-fit (Theorem 1 holds)
+unif,64,12,64,0.7808,0.0696,3,packable,earliest-fit (Theorem 1 holds)
+unif,64,13,64,0.7390,0.0667,3,packable,earliest-fit (Theorem 1 holds)
+unif,64,14,64,0.7915,0.0696,3,packable,earliest-fit (Theorem 1 holds)
+unif,64,15,64,0.7800,0.0691,3,packable,earliest-fit (Theorem 1 holds)
+unif,64,16,64,0.7783,0.0670,3,packable,earliest-fit (Theorem 1 holds)
+unif,64,17,64,0.7755,0.0685,3,packable,earliest-fit (Theorem 1 holds)
+unif,64,18,64,0.7628,0.0680,3,packable,earliest-fit (Theorem 1 holds)
+unif,64,19,64,0.7925,0.0687,3,packable,earliest-fit (Theorem 1 holds)
+unif,64,20,64,0.7693,0.0642,3,packable,earliest-fit (Theorem 1 holds)
+unif,64,21,64,0.7718,0.0675,3,packable,earliest-fit (Theorem 1 holds)
+unif,64,22,64,0.7612,0.0688,3,packable,earliest-fit (Theorem 1 holds)
+unif,64,23,64,0.7701,0.0696,3,packable,earliest-fit (Theorem 1 holds)
+unif,64,24,64,0.7420,0.0696,3,packable,earliest-fit (Theorem 1 holds)
+unif,64,25,64,0.7620,0.0690,3,packable,earliest-fit (Theorem 1 holds)
+unif,64,26,64,0.7744,0.0679,3,packable,earliest-fit (Theorem 1 holds)
+unif,64,27,64,0.7845,0.0695,3,packable,earliest-fit (Theorem 1 holds)
+unif,64,28,64,0.7645,0.0690,3,packable,earliest-fit (Theorem 1 holds)
+unif,64,29,64,0.8049,0.0696,3,packable,earliest-fit (Theorem 1 holds)
+unif,64,30,64,0.7801,0.0683,3,packable,earliest-fit (Theorem 1 holds)
+p1,8,1,8,0.7857,0.2785,3,packable,earliest-fit
+p1,8,2,8,0.6739,0.1925,2,packable,earliest-fit (Theorem 1 holds)
+p1,8,3,8,0.6617,0.2406,3,packable,earliest-fit (Theorem 1 holds)
+p1,8,4,8,0.7114,0.1992,2,packable,earliest-fit (Theorem 1 holds)
+p1,8,5,8,0.8202,0.2552,3,packable,earliest-fit
+p1,8,6,8,0.6925,0.1747,3,packable,earliest-fit (Theorem 1 holds)
+p1,8,7,8,0.7402,0.2137,3,packable,earliest-fit (Theorem 1 holds)
+p1,8,8,8,0.7717,0.3965,4,packable,earliest-fit
+p1,8,9,8,0.7055,0.5644,4,packable,earliest-fit
+p1,8,10,8,0.7125,0.1247,1,packable,earliest-fit (Theorem 1 holds)
+p1,8,11,8,0.7361,0.2483,3,packable,earliest-fit (Theorem 1 holds)
+p1,8,12,8,0.7604,0.2729,3,packable,earliest-fit
+p1,8,13,8,0.8073,0.4036,3,packable,earliest-fit
+p1,8,14,8,0.6945,0.2461,3,packable,earliest-fit (Theorem 1 holds)
+p1,8,15,8,0.7873,0.2534,3,packable,earliest-fit
+p1,8,16,8,0.6783,0.2064,2,packable,earliest-fit (Theorem 1 holds)
+p1,8,17,8,0.6565,0.1767,2,packable,earliest-fit (Theorem 1 holds)
+p1,8,18,8,0.6786,0.2468,3,packable,earliest-fit (Theorem 1 holds)
+p1,8,19,8,0.7006,0.1401,2,packable,earliest-fit (Theorem 1 holds)
+p1,8,20,8,0.7472,0.3736,3,packable,earliest-fit
+p1,8,21,8,0.7668,0.1934,3,packable,earliest-fit (Theorem 1 holds)
+p1,8,22,8,0.8072,0.4036,3,packable,earliest-fit
+p1,8,23,8,0.7818,0.1972,3,packable,earliest-fit (Theorem 1 holds)
+p1,8,24,8,0.8103,0.4630,2,packable,earliest-fit
+p1,8,25,8,0.7634,0.2055,3,packable,earliest-fit (Theorem 1 holds)
+p1,8,26,8,0.7582,0.2283,3,packable,earliest-fit (Theorem 1 holds)
+p1,8,27,8,0.7593,0.3271,3,packable,earliest-fit
+p1,8,28,8,0.6374,0.1821,2,packable,earliest-fit (Theorem 1 holds)
+p1,8,29,8,0.7441,0.2083,2,packable,earliest-fit (Theorem 1 holds)
+p1,8,30,8,0.7465,0.3733,3,packable,earliest-fit
+p1,16,1,16,0.7501,0.1875,3,packable,earliest-fit (Theorem 1 holds)
+p1,16,2,16,0.7702,0.1925,3,packable,earliest-fit (Theorem 1 holds)
+p1,16,3,16,0.7713,0.2347,3,packable,earliest-fit
+p1,16,4,16,0.7469,0.1992,3,packable,earliest-fit (Theorem 1 holds)
+p1,16,5,16,0.7620,0.2032,3,packable,earliest-fit (Theorem 1 holds)
+p1,16,6,16,0.7553,0.1338,3,packable,earliest-fit (Theorem 1 holds)
+p1,16,7,16,0.7710,0.1928,3,packable,earliest-fit (Theorem 1 holds)
+p1,16,8,16,0.7493,0.1706,3,packable,earliest-fit (Theorem 1 holds)
+p1,16,9,16,0.7527,0.1882,3,packable,earliest-fit (Theorem 1 holds)
+p1,16,10,16,0.7407,0.1037,2,packable,earliest-fit (Theorem 1 holds)
+p1,16,11,16,0.7590,0.2024,3,packable,earliest-fit (Theorem 1 holds)
+p1,16,12,16,0.7701,0.1365,3,packable,earliest-fit (Theorem 1 holds)
+p1,16,13,16,0.7465,0.1866,3,packable,earliest-fit (Theorem 1 holds)
+p1,16,14,16,0.7465,0.1866,3,packable,earliest-fit (Theorem 1 holds)
+p1,16,15,16,0.7606,0.2151,3,packable,earliest-fit (Theorem 1 holds)
+p1,16,16,16,0.7420,0.1855,3,packable,earliest-fit (Theorem 1 holds)
+p1,16,17,16,0.7257,0.1411,3,packable,earliest-fit (Theorem 1 holds)
+p1,16,18,16,0.7784,0.2201,3,packable,earliest-fit (Theorem 1 holds)
+p1,16,19,16,0.7688,0.1363,3,packable,earliest-fit (Theorem 1 holds)
+p1,16,20,16,0.7465,0.1866,3,packable,earliest-fit (Theorem 1 holds)
+p1,16,21,16,0.7465,0.1866,3,packable,earliest-fit (Theorem 1 holds)
+p1,16,22,16,0.7262,0.1412,3,packable,earliest-fit (Theorem 1 holds)
+p1,16,23,16,0.7465,0.1866,3,packable,earliest-fit (Theorem 1 holds)
+p1,16,24,16,0.7937,0.2117,3,packable,earliest-fit
+p1,16,25,16,0.7465,0.1866,3,packable,earliest-fit (Theorem 1 holds)
+p1,16,26,16,0.7465,0.1866,3,packable,earliest-fit (Theorem 1 holds)
+p1,16,27,16,0.7626,0.1351,3,packable,earliest-fit (Theorem 1 holds)
+p1,16,28,16,0.7019,0.1854,3,packable,earliest-fit (Theorem 1 holds)
+p1,16,29,16,0.7263,0.1474,3,packable,earliest-fit (Theorem 1 holds)
+p1,16,30,16,0.7540,0.1885,3,packable,earliest-fit (Theorem 1 holds)
+p1,32,1,32,0.7540,0.0681,3,packable,earliest-fit (Theorem 1 holds)
+p1,32,2,32,0.7540,0.0681,3,packable,earliest-fit (Theorem 1 holds)
+p1,32,3,32,0.7493,0.0677,3,packable,earliest-fit (Theorem 1 holds)
+p1,32,4,32,0.7687,0.1001,3,packable,earliest-fit (Theorem 1 holds)
+p1,32,5,32,0.7433,0.0968,3,packable,earliest-fit (Theorem 1 holds)
+p1,32,6,32,0.7540,0.0681,3,packable,earliest-fit (Theorem 1 holds)
+p1,32,7,32,0.7540,0.0681,3,packable,earliest-fit (Theorem 1 holds)
+p1,32,8,32,0.7531,0.0981,3,packable,earliest-fit (Theorem 1 holds)
+p1,32,9,32,0.7540,0.0681,3,packable,earliest-fit (Theorem 1 holds)
+p1,32,10,32,0.7530,0.0981,3,packable,earliest-fit (Theorem 1 holds)
+p1,32,11,32,0.7426,0.0671,3,packable,earliest-fit (Theorem 1 holds)
+p1,32,12,32,0.7540,0.0681,3,packable,earliest-fit (Theorem 1 holds)
+p1,32,13,32,0.7540,0.0681,3,packable,earliest-fit (Theorem 1 holds)
+p1,32,14,32,0.7540,0.0681,3,packable,earliest-fit (Theorem 1 holds)
+p1,32,15,32,0.7484,0.0975,3,packable,earliest-fit (Theorem 1 holds)
+p1,32,16,32,0.7540,0.0681,3,packable,earliest-fit (Theorem 1 holds)
+p1,32,17,32,0.7540,0.0681,3,packable,earliest-fit (Theorem 1 holds)
+p1,32,18,32,0.7540,0.0681,3,packable,earliest-fit (Theorem 1 holds)
+p1,32,19,32,0.7540,0.0681,3,packable,earliest-fit (Theorem 1 holds)
+p1,32,20,32,0.7540,0.0681,3,packable,earliest-fit (Theorem 1 holds)
+p1,32,21,32,0.7540,0.0681,3,packable,earliest-fit (Theorem 1 holds)
+p1,32,22,32,0.7540,0.0681,3,packable,earliest-fit (Theorem 1 holds)
+p1,32,23,32,0.7540,0.0681,3,packable,earliest-fit (Theorem 1 holds)
+p1,32,24,32,0.7511,0.0978,3,packable,earliest-fit (Theorem 1 holds)
+p1,32,25,32,0.7540,0.0681,3,packable,earliest-fit (Theorem 1 holds)
+p1,32,26,32,0.7540,0.0681,3,packable,earliest-fit (Theorem 1 holds)
+p1,32,27,32,0.7540,0.0681,3,packable,earliest-fit (Theorem 1 holds)
+p1,32,28,32,0.7540,0.0681,3,packable,earliest-fit (Theorem 1 holds)
+p1,32,29,32,0.7540,0.0681,3,packable,earliest-fit (Theorem 1 holds)
+p1,32,30,32,0.7540,0.0681,3,packable,earliest-fit (Theorem 1 holds)
+p1,64,1,64,0.7467,0.0349,3,packable,earliest-fit (Theorem 1 holds)
+p1,64,2,64,0.7467,0.0349,3,packable,earliest-fit (Theorem 1 holds)
+p1,64,3,64,0.7467,0.0349,3,packable,earliest-fit (Theorem 1 holds)
+p1,64,4,64,0.7467,0.0349,3,packable,earliest-fit (Theorem 1 holds)
+p1,64,5,64,0.7467,0.0349,3,packable,earliest-fit (Theorem 1 holds)
+p1,64,6,64,0.7467,0.0349,3,packable,earliest-fit (Theorem 1 holds)
+p1,64,7,64,0.7467,0.0349,3,packable,earliest-fit (Theorem 1 holds)
+p1,64,8,64,0.7467,0.0349,3,packable,earliest-fit (Theorem 1 holds)
+p1,64,9,64,0.7467,0.0349,3,packable,earliest-fit (Theorem 1 holds)
+p1,64,10,64,0.7467,0.0349,3,packable,earliest-fit (Theorem 1 holds)
+p1,64,11,64,0.7467,0.0349,3,packable,earliest-fit (Theorem 1 holds)
+p1,64,12,64,0.7467,0.0349,3,packable,earliest-fit (Theorem 1 holds)
+p1,64,13,64,0.7467,0.0349,3,packable,earliest-fit (Theorem 1 holds)
+p1,64,14,64,0.7467,0.0349,3,packable,earliest-fit (Theorem 1 holds)
+p1,64,15,64,0.7467,0.0349,3,packable,earliest-fit (Theorem 1 holds)
+p1,64,16,64,0.7467,0.0349,3,packable,earliest-fit (Theorem 1 holds)
+p1,64,17,64,0.7467,0.0349,3,packable,earliest-fit (Theorem 1 holds)
+p1,64,18,64,0.7467,0.0349,3,packable,earliest-fit (Theorem 1 holds)
+p1,64,19,64,0.7467,0.0349,3,packable,earliest-fit (Theorem 1 holds)
+p1,64,20,64,0.7467,0.0349,3,packable,earliest-fit (Theorem 1 holds)
+p1,64,21,64,0.7467,0.0349,3,packable,earliest-fit (Theorem 1 holds)
+p1,64,22,64,0.7467,0.0349,3,packable,earliest-fit (Theorem 1 holds)
+p1,64,23,64,0.7467,0.0349,3,packable,earliest-fit (Theorem 1 holds)
+p1,64,24,64,0.7467,0.0349,3,packable,earliest-fit (Theorem 1 holds)
+p1,64,25,64,0.7467,0.0349,3,packable,earliest-fit (Theorem 1 holds)
+p1,64,26,64,0.7467,0.0349,3,packable,earliest-fit (Theorem 1 holds)
+p1,64,27,64,0.7467,0.0349,3,packable,earliest-fit (Theorem 1 holds)
+p1,64,28,64,0.7467,0.0349,3,packable,earliest-fit (Theorem 1 holds)
+p1,64,29,64,0.7467,0.0349,3,packable,earliest-fit (Theorem 1 holds)
+p1,64,30,64,0.7467,0.0349,3,packable,earliest-fit (Theorem 1 holds)

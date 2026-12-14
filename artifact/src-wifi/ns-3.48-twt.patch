@@ -1,0 +1,1322 @@
+diff --git a/src/wifi/CMakeLists.txt b/src/wifi/CMakeLists.txt
+index b262b2f7d..13a900bd9 100644
+--- a/src/wifi/CMakeLists.txt
++++ b/src/wifi/CMakeLists.txt
+@@ -149,6 +149,7 @@ set(source_files
+     model/table-based-error-rate-model.cc
+     model/threshold-preamble-detection-model.cc
+     model/tim.cc
++    model/twt-power-save-manager.cc
+     model/txop.cc
+     model/vht/vht-capabilities.cc
+     model/vht/vht-configuration.cc
+@@ -328,6 +329,7 @@ set(header_files
+     model/table-based-error-rate-model.h
+     model/threshold-preamble-detection-model.h
+     model/tim.h
++    model/twt-power-save-manager.h
+     model/txop.h
+     model/vht/vht-capabilities.h
+     model/vht/vht-configuration.h
+diff --git a/src/wifi/model/mpdu-aggregator.cc b/src/wifi/model/mpdu-aggregator.cc
+index f530a03df..4b49f7fdb 100644
+--- a/src/wifi/model/mpdu-aggregator.cc
++++ b/src/wifi/model/mpdu-aggregator.cc
+@@ -233,12 +233,14 @@ MpduAggregator::GetNextAmpdu(Ptr<WifiMpdu> mpdu,
+     const auto bufferSize = qosTxop->GetBaBufferSize(origRecipient, tid, isGcr);
+     const auto startSeq = qosTxop->GetBaStartingSequence(origRecipient, tid, isGcr);
+ 
+-    // Have to make sure that the block ack agreement is established and A-MPDU is enabled
++    // Have to make sure that the block ack agreement is established and A-MPDU is enabled.
++    // Also, a QoS Null frame is not sent under a block ack agreement, hence no MPDU is
++    // aggregated to a QoS Null frame
+     auto apMac = DynamicCast<ApWifiMac>(m_mac);
+     const auto agreementEstablished =
+         isGcr ? apMac->IsGcrBaAgreementEstablishedWithAllMembers(header.GetAddr1(), tid)
+               : m_mac->GetBaAgreementEstablishedAsOriginator(recipient, tid).has_value();
+-    if (agreementEstablished &&
++    if (agreementEstablished && header.HasData() &&
+         GetMaxAmpduSize(recipient, tid, txParams.m_txVector.GetModulationClass()) > 0)
+     {
+         /* here is performed MPDU aggregation */
+@@ -276,6 +278,13 @@ MpduAggregator::GetNextAmpdu(Ptr<WifiMpdu> mpdu,
+                 qosTxop->PeekNextMpdu(m_linkId, tid, origAddr1, nextMpdu->GetOriginal());
+             nextMpdu = nullptr;
+ 
++            if (peekedMpdu && !peekedMpdu->GetHeader().HasData())
++            {
++                // a QoS Null frame is not sent under a block ack agreement, hence it
++                // cannot be included in the A-MPDU; stop aggregating
++                peekedMpdu = nullptr;
++            }
++
+             if (peekedMpdu)
+             {
+                 // PeekNextMpdu() does not return an MPDU that is beyond the transmit window
+diff --git a/src/wifi/model/qos-frame-exchange-manager.cc b/src/wifi/model/qos-frame-exchange-manager.cc
+index 46c5dd28f..56330af8c 100644
+--- a/src/wifi/model/qos-frame-exchange-manager.cc
++++ b/src/wifi/model/qos-frame-exchange-manager.cc
+@@ -887,7 +887,11 @@ QosFrameExchangeManager::ReceiveMpdu(Ptr<const WifiMpdu> mpdu,
+ 
+     if (hdr.IsQosData())
+     {
+-        if (hdr.GetAddr1() == m_self && hdr.GetQosAckPolicy() == WifiMacHeader::NORMAL_ACK)
++        // an immediate response (Ack) is sent a SIFS after the end of the PPDU carrying the
++        // MPDU, hence no Ack is scheduled if the MPDU was received within an A-MPDU (for
++        // which the Normal Ack policy has implicit Block Ack Request semantics)
++        if (hdr.GetAddr1() == m_self && hdr.GetQosAckPolicy() == WifiMacHeader::NORMAL_ACK &&
++            !inAmpdu)
+         {
+             NS_LOG_DEBUG("Received " << hdr.GetTypeString() << " from=" << hdr.GetAddr2()
+                                      << ", schedule ACK");
+diff --git a/src/wifi/model/sta-wifi-mac.cc b/src/wifi/model/sta-wifi-mac.cc
+index 14e236bbe..300da105f 100644
+--- a/src/wifi/model/sta-wifi-mac.cc
++++ b/src/wifi/model/sta-wifi-mac.cc
+@@ -2063,6 +2063,31 @@ StaWifiMac::SetPowerSaveMode(const std::pair<bool, uint8_t>& enableLinkIdPair)
+     if (HasFramesToTransmit(linkId))
+     {
+         NS_LOG_DEBUG("Next transmitted frame will be sent with PM=" << enable);
++        // This may be a new attempt at switching the PM mode, scheduled (see above) because
++        // a previous attempt did not complete within the PM mode switch timeout. In that
++        // case, the frame that was expected to indicate the PM mode change (e.g., the Data
++        // Null frame enqueued by the previous attempt) may be held by an AC queue with no
++        // pending channel access request: if the transmission of that frame failed and the
++        // PHY was put to sleep upon the channel release notification, channel access was
++        // not requested again to retransmit it. Hence, request channel access (if needed)
++        // for the ACs that hold frames to transmit on this link, so that a frame indicating
++        // the PM mode change is eventually transmitted (the Power Management field of the
++        // transmitted frames is set at transmission time based on the current PM mode).
++        if (GetQosSupported())
++        {
++            for (const auto& [aci, ac] : wifiAcList)
++            {
++                GetQosTxop(aci)->StartAccessAfterEvent(linkId,
++                                                       Txop::HAD_FRAMES_TO_TRANSMIT,
++                                                       Txop::CHECK_MEDIUM_BUSY);
++            }
++        }
++        else
++        {
++            m_txop->StartAccessAfterEvent(linkId,
++                                          Txop::HAD_FRAMES_TO_TRANSMIT,
++                                          Txop::CHECK_MEDIUM_BUSY);
++        }
+         return;
+     }
+ 
+diff --git a/src/wifi/model/twt-power-save-manager.cc b/src/wifi/model/twt-power-save-manager.cc
+new file mode 100644
+index 000000000..a630a1379
+--- /dev/null
++++ b/src/wifi/model/twt-power-save-manager.cc
+@@ -0,0 +1,652 @@
++/*
++ * Copyright (c) 2026
++ *
++ * SPDX-License-Identifier: GPL-2.0-only
++ */
++
++#include "twt-power-save-manager.h"
++
++#include "qos-utils.h"
++#include "sta-wifi-mac.h"
++#include "wifi-mac-queue.h"
++#include "wifi-mac-queue-scheduler.h"
++#include "wifi-phy.h"
++#include "wifi-remote-station-manager.h"
++
++#include "ns3/abort.h"
++#include "ns3/boolean.h"
++#include "ns3/log.h"
++#include "ns3/simulator.h"
++
++namespace ns3
++{
++
++NS_LOG_COMPONENT_DEFINE("TwtPowerSaveManager");
++
++NS_OBJECT_ENSURE_REGISTERED(TwtPowerSaveManager);
++
++TypeId
++TwtPowerSaveManager::GetTypeId()
++{
++    static TypeId tid =
++        TypeId("ns3::TwtPowerSaveManager")
++            .SetParent<PowerSaveManager>()
++            .SetGroupName("Wifi")
++            .AddConstructor<TwtPowerSaveManager>()
++            .AddAttribute("WakeInterval",
++                          "The TWT wake interval, i.e., the time between the start of "
++                          "consecutive TWT service periods.",
++                          TimeValue(MilliSeconds(100)),
++                          MakeTimeAccessor(&TwtPowerSaveManager::m_wakeInterval),
++                          MakeTimeChecker(MicroSeconds(1)))
++            .AddAttribute("WakeDuration",
++                          "The nominal duration of each TWT service period.",
++                          TimeValue(MilliSeconds(8)),
++                          MakeTimeAccessor(&TwtPowerSaveManager::m_wakeDuration),
++                          MakeTimeChecker(MicroSeconds(1)))
++            .AddAttribute("FirstSpOffset",
++                          "If AnchorTime is negative: the delay between the completion of "
++                          "association and the start of the first TWT service period. "
++                          "Otherwise: the offset of the SP grid relative to AnchorTime.",
++                          TimeValue(Time{0}),
++                          MakeTimeAccessor(&TwtPowerSaveManager::m_firstSpOffset),
++                          MakeTimeChecker(Time{0}))
++            .AddAttribute("AnchorTime",
++                          "If non-negative, SPs start on the absolute time grid "
++                          "AnchorTime + FirstSpOffset + k * WakeInterval (mimicking "
++                          "TSF-anchored target wake times), so that the SPs of "
++                          "different STAs are aligned on a common timeline. If "
++                          "negative, the first SP is anchored to association time.",
++                          TimeValue(Seconds(-1)),
++                          MakeTimeAccessor(&TwtPowerSaveManager::m_anchorTime),
++                          MakeTimeChecker(Seconds(-1)))
++            .AddAttribute("Announced",
++                          "If true, the STA announces SP boundaries to the AP by toggling "
++                          "its Power Management bit, so that the AP delivers buffered "
++                          "frames during the SP.",
++                          BooleanValue(true),
++                          MakeBooleanAccessor(&TwtPowerSaveManager::m_announced),
++                          MakeBooleanChecker())
++            .AddAttribute("SkipEmptySp",
++                          "If true, the STA stays dozing through a service period at "
++                          "whose start it has no frames queued for the AP (transmit-"
++                          "when-new operation: energy is spent only on SPs that carry "
++                          "an update). The SP is still reserved on the air.",
++                          BooleanValue(false),
++                          MakeBooleanAccessor(&TwtPowerSaveManager::m_skipEmptySp),
++                          MakeBooleanChecker())
++            .AddAttribute("ClockDriftPpm",
++                          "Rate error of the STA clock in parts per million: the STA "
++                          "schedules its SPs on its own clock, so its grid drifts away from "
++                          "the AP timeline by this fraction of the elapsed time.",
++                          DoubleValue(0.0),
++                          MakeDoubleAccessor(&TwtPowerSaveManager::m_clockDriftPpm),
++                          MakeDoubleChecker<double>())
++            .AddAttribute("ResyncInterval",
++                          "If positive, the STA re-anchors its SP grid on the AP timeline this "
++                          "often (as if it read the TSF from a beacon), discarding the drift "
++                          "accumulated since the last resync.",
++                          TimeValue(Time{0}),
++                          MakeTimeAccessor(&TwtPowerSaveManager::m_resyncInterval),
++                          MakeTimeChecker());
++    return tid;
++}
++
++TwtPowerSaveManager::TwtPowerSaveManager()
++{
++    NS_LOG_FUNCTION(this);
++}
++
++TwtPowerSaveManager::~TwtPowerSaveManager()
++{
++    NS_LOG_FUNCTION_NOARGS();
++}
++
++void
++TwtPowerSaveManager::SetLinkSchedule(linkId_t linkId, const TwtLinkSchedule& schedule)
++{
++    NS_LOG_FUNCTION(this << linkId << schedule.wakeInterval << schedule.wakeDuration
++                         << schedule.firstSpOffset);
++    NS_ABORT_MSG_IF(schedule.wakeDuration >= schedule.wakeInterval,
++                    "The TWT wake duration must be shorter than the wake interval");
++    m_linkSchedules[linkId] = schedule;
++}
++
++void
++TwtPowerSaveManager::SetLinkDozing(linkId_t linkId)
++{
++    NS_LOG_FUNCTION(this << linkId);
++    m_linkSchedules[linkId] = std::nullopt;
++}
++
++void
++TwtPowerSaveManager::Reanchor(linkId_t linkId)
++{
++    NS_LOG_FUNCTION(this << linkId);
++    if (!m_cycleRunning[linkId])
++    {
++        return;
++    }
++    if (m_spOngoing[linkId])
++    {
++        // let the SP complete; EndServicePeriod re-anchors
++        m_reanchorPending[linkId] = true;
++        return;
++    }
++    ScheduleFirstSp(linkId);
++}
++
++Time
++TwtPowerSaveManager::GetWakeInterval(linkId_t linkId) const
++{
++    if (auto it = m_linkSchedules.find(linkId); it != m_linkSchedules.cend() && it->second)
++    {
++        return it->second->wakeInterval;
++    }
++    return m_wakeInterval;
++}
++
++Time
++TwtPowerSaveManager::GetWakeDuration(linkId_t linkId) const
++{
++    if (auto it = m_linkSchedules.find(linkId); it != m_linkSchedules.cend() && it->second)
++    {
++        return it->second->wakeDuration;
++    }
++    return m_wakeDuration;
++}
++
++Time
++TwtPowerSaveManager::GetFirstSpOffset(linkId_t linkId) const
++{
++    if (auto it = m_linkSchedules.find(linkId); it != m_linkSchedules.cend() && it->second)
++    {
++        return it->second->firstSpOffset;
++    }
++    return m_firstSpOffset;
++}
++
++Mac48Address
++TwtPowerSaveManager::GetPeerAddress(linkId_t linkId) const
++{
++    auto bssid = GetStaMac()->GetBssid(linkId);
++    return GetStaMac()->GetWifiRemoteStationManager(linkId)->GetMldAddress(bssid).value_or(bssid);
++}
++
++void
++TwtPowerSaveManager::ScheduleFirstSp(linkId_t linkId)
++{
++    NS_LOG_FUNCTION(this << linkId);
++
++    CancelSpEvents(linkId);
++    m_spOngoing[linkId] = false;
++    m_cycleRunning[linkId] = true;
++
++    if (auto it = m_linkSchedules.find(linkId); it != m_linkSchedules.cend() && !it->second)
++    {
++        // no agreement on this link: doze permanently, frames are steered
++        // to the links that wake
++        NS_LOG_DEBUG("No TWT agreement on link " << +linkId << ": dozing permanently");
++        BlockTxUntilNextSp(linkId);
++        SleepIfIdle(linkId);
++        return;
++    }
++
++    NS_ABORT_MSG_IF(GetWakeDuration(linkId) >= GetWakeInterval(linkId),
++                    "The TWT wake duration must be shorter than the wake interval");
++
++    Time delay = DelayToNextGridSp(linkId);
++    if (m_resyncInterval.IsStrictlyPositive())
++    {
++        if (auto it = m_resyncEvents.find(linkId); it != m_resyncEvents.cend())
++        {
++            it->second.Cancel();
++        }
++        m_resyncEvents[linkId] = Simulator::Schedule(m_resyncInterval,
++                                                     &TwtPowerSaveManager::Resync,
++                                                     this,
++                                                     linkId);
++    }
++
++    NS_LOG_DEBUG("First TWT SP on link " << +linkId << " scheduled at "
++                                         << Simulator::Now() + delay);
++    m_spStartEvents[linkId] = Simulator::Schedule(delay,
++                                                  &TwtPowerSaveManager::StartServicePeriod,
++                                                  this,
++                                                  linkId);
++    // doze until the first SP starts
++    BlockTxUntilNextSp(linkId);
++    SleepIfIdle(linkId);
++}
++
++Time
++TwtPowerSaveManager::DelayToNextGridSp(linkId_t linkId) const
++{
++    const Time wakeInterval = GetWakeInterval(linkId);
++    const Time firstSpOffset = GetFirstSpOffset(linkId);
++    if (m_anchorTime.IsStrictlyNegative())
++    {
++        return firstSpOffset;
++    }
++    // first occurrence of the grid AnchorTime + FirstSpOffset + k * T at or
++    // after the current time
++    auto period = wakeInterval.GetNanoSeconds();
++    auto phase = (m_anchorTime + firstSpOffset).GetNanoSeconds() % period;
++    auto rem = (phase - Simulator::Now().GetNanoSeconds()) % period;
++    return NanoSeconds((rem + period) % period);
++}
++
++void
++TwtPowerSaveManager::Resync(linkId_t linkId)
++{
++    NS_LOG_FUNCTION(this << linkId);
++    if (!m_cycleRunning[linkId])
++    {
++        return;
++    }
++    m_resyncEvents[linkId] = Simulator::Schedule(m_resyncInterval,
++                                                 &TwtPowerSaveManager::Resync,
++                                                 this,
++                                                 linkId);
++    if (m_spOngoing[linkId])
++    {
++        // the drifted SP is in progress: leave it, the next start will be
++        // re-gridded at the next resync (or re-anchor if one is pending)
++        return;
++    }
++    if (auto it = m_spStartEvents.find(linkId); it != m_spStartEvents.cend())
++    {
++        it->second.Cancel();
++    }
++    NS_LOG_DEBUG("Resync SP grid on link " << +linkId);
++    m_spStartEvents[linkId] = Simulator::Schedule(DelayToNextGridSp(linkId),
++                                                  &TwtPowerSaveManager::StartServicePeriod,
++                                                  this,
++                                                  linkId);
++}
++
++void
++TwtPowerSaveManager::StartServicePeriod(linkId_t linkId)
++{
++    NS_LOG_FUNCTION(this << linkId);
++
++    if (m_skipEmptySp && !HasQueuedFrames(linkId))
++    {
++        // nothing to send: doze through this SP and keep the grid
++        NS_LOG_DEBUG("TWT SP start: nothing queued, skipping SP on link " << +linkId);
++        m_spStartEvents[linkId] = Simulator::Schedule(DriftedInterval(linkId),
++                                                      &TwtPowerSaveManager::StartServicePeriod,
++                                                      this,
++                                                      linkId);
++        return;
++    }
++
++    m_spOngoing[linkId] = true;
++
++    // Waking the PHY triggers ChannelAccessManager::NotifyWakeupNow, which
++    // restarts channel access for all Txops; frames that were generated
++    // while dozing are thus transmitted within this SP.
++    if (auto phy = GetStaMac()->GetWifiPhy(linkId); phy->IsStateSleep())
++    {
++        NS_LOG_DEBUG("TWT SP start: resume PHY on link " << +linkId);
++        phy->ResumeFromSleep();
++    }
++
++    UnblockTx(linkId);
++
++    if (m_announced)
++    {
++        // announce the SP to the AP: the PM bit transition to active makes
++        // the AP deliver the frames it has buffered for this STA
++        GetStaMac()->SetPowerSaveMode({false, linkId});
++    }
++
++    m_spEndEvents[linkId] = Simulator::Schedule(GetWakeDuration(linkId),
++                                                &TwtPowerSaveManager::EndServicePeriod,
++                                                this,
++                                                linkId);
++    m_spStartEvents[linkId] = Simulator::Schedule(DriftedInterval(linkId),
++                                                  &TwtPowerSaveManager::StartServicePeriod,
++                                                  this,
++                                                  linkId);
++}
++
++Time
++TwtPowerSaveManager::DriftedInterval(linkId_t linkId) const
++{
++    // the STA measures the wake interval on its own clock
++    return GetWakeInterval(linkId) * (1.0 + 1e-6 * m_clockDriftPpm);
++}
++
++bool
++TwtPowerSaveManager::HasQueuedFrames(linkId_t linkId) const
++{
++    // Count only unicast data frames addressed to the AP: management and
++    // control frames (e.g., the PM-bit null frames of announced mode) are
++    // not status updates and must not keep the station awake.
++    auto mac = GetStaMac();
++    auto bssid = GetPeerAddress(linkId);
++    if (mac->GetQosSupported())
++    {
++        for (uint8_t tid = 0; tid < 8; ++tid)
++        {
++            auto queue = mac->GetTxopQueue(QosUtilsMapTidToAc(tid));
++            if (queue->GetNPackets(MakeWifiUnicastQueueId(WIFI_QOSDATA_QUEUE, bssid, tid)) > 0)
++            {
++                return true;
++            }
++        }
++        return false;
++    }
++    return mac->GetTxopQueue(AC_BE)->GetNPackets(
++               MakeWifiUnicastQueueId(WIFI_DATA_QUEUE, bssid)) > 0;
++}
++
++void
++TwtPowerSaveManager::EndServicePeriod(linkId_t linkId)
++{
++    NS_LOG_FUNCTION(this << linkId);
++
++    m_spOngoing[linkId] = false;
++
++    if (m_reanchorPending[linkId])
++    {
++        // a re-planned agreement was installed during this SP: start the new
++        // cycle from here (ScheduleFirstSp blocks the queues and dozes)
++        m_reanchorPending[linkId] = false;
++        if (m_announced && GetStaMac()->GetPmMode(linkId) == WIFI_PM_ACTIVE)
++        {
++            GetStaMac()->SetPowerSaveMode({true, linkId});
++        }
++        ScheduleFirstSp(linkId);
++        return;
++    }
++
++    if (m_announced && GetStaMac()->GetPmMode(linkId) == WIFI_PM_ACTIVE)
++    {
++        // best-effort doze announcement: the PM=1 indication rides on the
++        // next transmitted frame (or a Data Null). If the channel is bad,
++        // the transition may only complete in a later SP; the STA dozes
++        // regardless, as TWT wake times are schedule-based.
++        GetStaMac()->SetPowerSaveMode({true, linkId});
++    }
++
++    // stop pending (re)transmissions from keeping the STA awake: frames
++    // left in the queues are transmitted in the next SP
++    BlockTxUntilNextSp(linkId);
++
++    SleepIfIdle(linkId);
++}
++
++void
++TwtPowerSaveManager::SleepIfIdle(linkId_t linkId)
++{
++    NS_LOG_FUNCTION(this << linkId);
++
++    if (m_spOngoing[linkId])
++    {
++        NS_LOG_DEBUG("Inside a TWT SP on link " << +linkId << ", do not doze");
++        return;
++    }
++
++    if (!GetStaMac()->IsAssociated())
++    {
++        NS_LOG_DEBUG("STA is not associated");
++        return;
++    }
++
++    if (auto pmMode = GetStaMac()->GetPmMode(linkId);
++        pmMode == WIFI_PM_ACTIVE || pmMode == WIFI_PM_SWITCHING_TO_ACTIVE ||
++        (pmMode == WIFI_PM_SWITCHING_TO_PS && !m_cycleRunning[linkId]))
++    {
++        // Dozing is allowed while switching to PS only once the SP cycle is
++        // running (the doze announcement is best-effort and may complete in
++        // a later SP). Before the cycle starts, the STA must stay awake
++        // until the initial PM transition completes: dozing would strand
++        // the PM Null frame in the queue and the SP cycle would never be
++        // anchored.
++        NS_LOG_DEBUG("STA on link " << +linkId
++                                    << " is (switching to) active mode, or the initial PM "
++                                       "transition is still in progress");
++        return;
++    }
++
++    auto phy = GetStaMac()->GetWifiPhy(linkId);
++    if (phy->IsStateSleep())
++    {
++        NS_LOG_DEBUG("PHY operating on link " << +linkId << " is already in sleep state");
++        return;
++    }
++
++    // A pending channel access request must not prevent dozing (deferring
++    // such transmissions to the next SP is the defining TWT behavior), but
++    // an ongoing frame exchange must complete first: doze upon channel
++    // release (an SP overrun)
++    const auto acList =
++        GetStaMac()->GetQosSupported() ? edcaAcIndices : std::list<AcIndex>{AC_BE_NQOS};
++    for (const auto aci : acList)
++    {
++        if (GetStaMac()->GetTxopFor(aci)->GetAccessStatus(linkId) == Txop::GRANTED)
++        {
++            NS_LOG_DEBUG("Frame exchange in progress, doze upon channel release");
++            return;
++        }
++    }
++
++    NS_LOG_DEBUG("TWT doze: PHY on link " << +linkId << " is put to sleep");
++    phy->SetSleepMode(true);
++}
++
++void
++TwtPowerSaveManager::CancelSpEvents(linkId_t linkId)
++{
++    NS_LOG_FUNCTION(this << linkId);
++
++    if (auto it = m_spStartEvents.find(linkId); it != m_spStartEvents.cend())
++    {
++        it->second.Cancel();
++    }
++    if (auto it = m_spEndEvents.find(linkId); it != m_spEndEvents.cend())
++    {
++        it->second.Cancel();
++    }
++}
++
++void
++TwtPowerSaveManager::BlockTxUntilNextSp(linkId_t linkId)
++{
++    NS_LOG_FUNCTION(this << linkId);
++
++    if (m_blockedPeer.contains(linkId) || !GetStaMac()->IsAssociated())
++    {
++        return;
++    }
++    auto bssid = GetPeerAddress(linkId);
++    NS_LOG_DEBUG("Block transmissions to " << bssid << " on link " << +linkId
++                                           << " until the next SP");
++    GetStaMac()->BlockUnicastTxOnLinks(WifiQueueBlockedReason::POWER_SAVE_MODE,
++                                       bssid,
++                                       {linkId});
++    m_blockedPeer[linkId] = bssid;
++}
++
++void
++TwtPowerSaveManager::UnblockTx(linkId_t linkId)
++{
++    NS_LOG_FUNCTION(this << linkId);
++
++    if (auto it = m_blockedPeer.find(linkId); it != m_blockedPeer.cend())
++    {
++        NS_LOG_DEBUG("Unblock transmissions to " << it->second << " on link " << +linkId);
++        GetStaMac()->UnblockUnicastTxOnLinks(WifiQueueBlockedReason::POWER_SAVE_MODE,
++                                             it->second,
++                                             {linkId});
++        m_blockedPeer.erase(it);
++    }
++}
++
++void
++TwtPowerSaveManager::DoNotifyAssocCompleted()
++{
++    NS_LOG_FUNCTION(this);
++
++    for (const auto linkId : GetStaMac()->GetSetupLinkIds())
++    {
++        NS_LOG_DEBUG("PM mode for link " << +linkId << ": " << GetStaMac()->GetPmMode(linkId));
++        if (GetStaMac()->GetPmMode(linkId) == WifiPowerManagementMode::WIFI_PM_POWERSAVE)
++        {
++            ScheduleFirstSp(linkId);
++        }
++    }
++}
++
++void
++TwtPowerSaveManager::DoNotifyDisassociation()
++{
++    NS_LOG_FUNCTION(this);
++
++    // base class has resumed PHYs from sleep; here we have to cancel timers
++    for (auto& [linkId, event] : m_spStartEvents)
++    {
++        event.Cancel();
++    }
++    for (auto& [linkId, event] : m_spEndEvents)
++    {
++        event.Cancel();
++    }
++    for (auto& [linkId, event] : m_resyncEvents)
++    {
++        event.Cancel();
++    }
++    for (const auto& [linkId, addr] : m_blockedPeer)
++    {
++        GetStaMac()->UnblockUnicastTxOnLinks(WifiQueueBlockedReason::POWER_SAVE_MODE,
++                                             addr,
++                                             {linkId});
++    }
++    m_blockedPeer.clear();
++    m_spOngoing.clear();
++    m_cycleRunning.clear();
++    m_reanchorPending.clear();
++}
++
++void
++TwtPowerSaveManager::DoNotifyPmModeChanged(WifiPowerManagementMode pmMode, linkId_t linkId)
++{
++    NS_LOG_FUNCTION(this << pmMode << linkId);
++
++    if (pmMode == WifiPowerManagementMode::WIFI_PM_ACTIVE)
++    {
++        if (!m_cycleRunning[linkId])
++        {
++            // externally disabled power save before the cycle started
++            CancelSpEvents(linkId);
++            m_spOngoing[linkId] = false;
++            return;
++        }
++        if (m_announced)
++        {
++            // our own SP start announcement completed
++            if (!m_spOngoing[linkId])
++            {
++                // the SP ended while the announcement was in flight:
++                // immediately announce the doze
++                GetStaMac()->SetPowerSaveMode({true, linkId});
++            }
++            return;
++        }
++        // unannounced mode: this must be an external request to leave power
++        // save mode; stop the SP cycle (base class has resumed the PHY)
++        CancelSpEvents(linkId);
++        UnblockTx(linkId);
++        m_spOngoing[linkId] = false;
++        m_cycleRunning[linkId] = false;
++    }
++    else if (pmMode == WifiPowerManagementMode::WIFI_PM_POWERSAVE)
++    {
++        if (!m_cycleRunning[linkId])
++        {
++            // power save (and thus TWT) enabled: anchor the SP cycle
++            ScheduleFirstSp(linkId);
++        }
++        else
++        {
++            // our own SP end announcement completed: doze
++            SleepIfIdle(linkId);
++        }
++    }
++}
++
++void
++TwtPowerSaveManager::DoNotifyReceivedBeacon(const MgtBeaconHeader& beacon, linkId_t linkId)
++{
++    NS_LOG_FUNCTION(this << beacon << linkId);
++
++    // TWT wake/doze times are driven by the agreement, not by TBTTs; if the
++    // STA happens to be awake outside an SP (e.g., before the first SP),
++    // doze as soon as possible
++    SleepIfIdle(linkId);
++}
++
++void
++TwtPowerSaveManager::DoNotifyReceivedFrameAfterPsPoll(Ptr<const WifiMpdu> mpdu, linkId_t linkId)
++{
++    NS_LOG_FUNCTION(this << mpdu << linkId);
++
++    // this manager does not send PS-Poll frames
++    SleepIfIdle(linkId);
++}
++
++void
++TwtPowerSaveManager::DoNotifyReceivedGroupcast(Ptr<const WifiMpdu> mpdu, linkId_t linkId)
++{
++    NS_LOG_FUNCTION(this << mpdu << linkId);
++
++    SleepIfIdle(linkId);
++}
++
++void
++TwtPowerSaveManager::DoNotifyRequestAccess(Ptr<Txop> txop, linkId_t linkId)
++{
++    NS_LOG_FUNCTION(this << txop << linkId);
++
++    // never defer while unassociated: (re)association management frames
++    // must be transmitted immediately
++    if (m_spOngoing[linkId] || !GetStaMac()->IsAssociated() ||
++        GetStaMac()->GetPmMode(linkId) == WIFI_PM_ACTIVE)
++    {
++        if (auto phy = GetStaMac()->GetWifiPhy(linkId); phy->IsStateSleep())
++        {
++            NS_LOG_DEBUG("Resume from sleep STA operating on link " << +linkId);
++            phy->ResumeFromSleep();
++        }
++        return;
++    }
++
++    // This is the defining TWT behavior: frames generated outside an SP do
++    // not wake the STA; they are transmitted at the start of the next SP.
++    NS_LOG_DEBUG("Outside TWT SP on link " << +linkId
++                                           << ": defer channel access until the next SP");
++}
++
++void
++TwtPowerSaveManager::DoNotifyChannelReleased(Ptr<Txop> txop, linkId_t linkId)
++{
++    NS_LOG_FUNCTION(this << txop << linkId);
++
++    // doze if the SP ended while the STA held the channel (SP overrun)
++    SleepIfIdle(linkId);
++}
++
++void
++TwtPowerSaveManager::DoTxDropped(WifiMacDropReason reason, Ptr<const WifiMpdu> mpdu)
++{
++    NS_LOG_FUNCTION(this << reason << *mpdu);
++
++    for (const auto& linkId : GetStaMac()->GetLinkIds())
++    {
++        SleepIfIdle(linkId);
++    }
++}
++
++} // namespace ns3
+diff --git a/src/wifi/model/twt-power-save-manager.h b/src/wifi/model/twt-power-save-manager.h
+new file mode 100644
+index 000000000..dca4d3508
+--- /dev/null
++++ b/src/wifi/model/twt-power-save-manager.h
+@@ -0,0 +1,256 @@
++/*
++ * Copyright (c) 2026
++ *
++ * SPDX-License-Identifier: GPL-2.0-only
++ */
++
++#ifndef TWT_POWER_SAVE_MANAGER_H
++#define TWT_POWER_SAVE_MANAGER_H
++
++#include "power-save-manager.h"
++
++#include "ns3/mac48-address.h"
++#include "ns3/nstime.h"
++
++#include <map>
++#include <optional>
++
++namespace ns3
++{
++
++/**
++ * @ingroup wifi
++ *
++ * The TWT agreement of one link: wake interval, nominal SP duration and
++ * first-SP offset (interpreted as the FirstSpOffset attribute).
++ */
++struct TwtLinkSchedule
++{
++    Time wakeInterval;  ///< TWT wake interval (the SP period)
++    Time wakeDuration;  ///< nominal duration of each SP
++    Time firstSpOffset; ///< delay or grid offset of the first SP
++};
++
++/**
++ * @ingroup wifi
++ *
++ * A PowerSaveManager that implements the wake/doze pattern of an individual
++ * implicit unannounced non-trigger-based Target Wake Time (TWT) agreement
++ * (IEEE 802.11ax). The STA wakes at the start of each TWT service period
++ * (SP), stays awake for the nominal wake duration, and dozes in between.
++ * Frames generated while dozing are held until the next SP: unlike
++ * DefaultPowerSaveManager, a channel access request outside an SP does not
++ * wake the PHY.
++ *
++ * In announced mode (default), the STA signals SP boundaries to the AP by
++ * toggling its Power Management bit (a QoS Null with PM=0 at SP start and
++ * PM=1 at SP end), so that the AP delivers frames buffered for the STA
++ * (e.g., ADDBA Responses, downlink data) during the SP using the standard
++ * power-save delivery rules. In unannounced mode the STA silently
++ * wakes/dozes; downlink frames then remain buffered at the AP until it is
++ * made TWT-aware by other means.
++ *
++ * Current simplifications (documented for upstreaming):
++ * - The TWT agreement is installed programmatically through attributes
++ *   rather than negotiated via TWT Setup action frames.
++ * - The first SP is anchored to the time of association (plus the
++ *   FirstSpOffset attribute) instead of a TSF-based Target Wake Time.
++ * - TIM-based downlink delivery is not used while dozing.
++ * - An SP is not terminated early upon an End Of Service Period indication;
++ *   transmissions that overrun the SP complete before the STA dozes.
++ *
++ * Multi-link operation: by default every setup link runs the agreement
++ * given by the attributes. SetLinkSchedule() installs a different agreement
++ * on one link and SetLinkDozing() leaves a link without an agreement: the
++ * STA then dozes on that link permanently and its frames are steered to the
++ * links that do wake (the queues are blocked on the dozing link).
++ */
++class TwtPowerSaveManager : public PowerSaveManager
++{
++  public:
++    /**
++     * @brief Get the type ID.
++     * @return the object TypeId
++     */
++    static TypeId GetTypeId();
++    TwtPowerSaveManager();
++    ~TwtPowerSaveManager() override;
++
++    /**
++     * Install a per-link TWT agreement, overriding the attributes on that
++     * link. Takes effect at the next (re)anchoring of the SP cycle, i.e.
++     * call it before association or before power save is enabled.
++     *
++     * @param linkId the ID of the given link
++     * @param schedule the agreement of the link
++     */
++    void SetLinkSchedule(linkId_t linkId, const TwtLinkSchedule& schedule);
++
++    /**
++     * Leave the given link without a TWT agreement: the STA dozes on it
++     * permanently (no SPs) and keeps its queues blocked on that link.
++     *
++     * @param linkId the ID of the given link
++     */
++    void SetLinkDozing(linkId_t linkId);
++
++    /**
++     * Re-anchor the SP cycle of the given link on the agreement currently
++     * in force (attributes or SetLinkSchedule), e.g. after the AP re-planned
++     * the schedule. If the link is inside an SP, the SP completes first and
++     * the new cycle starts at its end; the current cycle's pending SP start
++     * is cancelled either way. No-op on a link whose cycle is not running.
++     *
++     * @param linkId the ID of the given link
++     */
++    void Reanchor(linkId_t linkId);
++
++  protected:
++    void DoNotifyAssocCompleted() override;
++    void DoNotifyDisassociation() override;
++    void DoNotifyPmModeChanged(WifiPowerManagementMode pmMode, linkId_t linkId) override;
++    void DoNotifyReceivedBeacon(const MgtBeaconHeader& beacon, linkId_t linkId) override;
++    void DoNotifyReceivedFrameAfterPsPoll(Ptr<const WifiMpdu> mpdu, linkId_t linkId) override;
++    void DoNotifyReceivedGroupcast(Ptr<const WifiMpdu> mpdu, linkId_t linkId) override;
++    void DoNotifyRequestAccess(Ptr<Txop> txop, linkId_t linkId) override;
++    void DoNotifyChannelReleased(Ptr<Txop> txop, linkId_t linkId) override;
++    void DoTxDropped(WifiMacDropReason reason, Ptr<const WifiMpdu> mpdu) override;
++
++  private:
++    /**
++     * Schedule the first SP on the given link, anchored at the current time.
++     *
++     * @param linkId the ID of the given link
++     */
++    void ScheduleFirstSp(linkId_t linkId);
++
++    /**
++     * Start a service period on the given link: wake the PHY, schedule the
++     * SP end and the next SP start.
++     *
++     * @param linkId the ID of the given link
++     */
++    void StartServicePeriod(linkId_t linkId);
++
++    /**
++     * End the ongoing service period on the given link and doze if idle.
++     *
++     * @param linkId the ID of the given link
++     */
++    void EndServicePeriod(linkId_t linkId);
++
++    /**
++     * Check whether the STA has unicast data frames queued for the AP on
++     * the given link (management and control frames are ignored).
++     * @param linkId the ID of the given link
++     * @return true if some data frame is queued
++     */
++    bool HasQueuedFrames(linkId_t linkId) const;
++
++    /**
++     * Delay from now to the next SP start of the ideal (AP-timeline) grid of
++     * the given link, as ScheduleFirstSp computes it.
++     * @param linkId the ID of the given link
++     * @return the delay
++     */
++    Time DelayToNextGridSp(linkId_t linkId) const;
++
++    /**
++     * Periodic resync (ResyncInterval): outside an SP, replace the pending
++     * (drifted) SP start by the ideal grid point, as a STA that reads the
++     * AP's TSF from a beacon would.
++     * @param linkId the ID of the given link
++     */
++    void Resync(linkId_t linkId);
++
++    /**
++     * The wake interval as measured on the STA's own (drifting) clock.
++     * @param linkId the ID of the given link
++     * @return the interval between consecutive SP starts the STA schedules
++     */
++    Time DriftedInterval(linkId_t linkId) const;
++
++    /**
++     * Wake interval in force on the given link.
++     * @param linkId the ID of the given link
++     * @return the wake interval
++     */
++    Time GetWakeInterval(linkId_t linkId) const;
++
++    /**
++     * Nominal SP duration in force on the given link.
++     * @param linkId the ID of the given link
++     * @return the wake duration
++     */
++    Time GetWakeDuration(linkId_t linkId) const;
++
++    /**
++     * First-SP offset in force on the given link.
++     * @param linkId the ID of the given link
++     * @return the first SP offset
++     */
++    Time GetFirstSpOffset(linkId_t linkId) const;
++
++    /**
++     * Address under which frames for the AP are queued on the given link:
++     * the AP MLD address if the AP is an MLD, else the BSSID of the link.
++     * @param linkId the ID of the given link
++     * @return the peer address
++     */
++    Mac48Address GetPeerAddress(linkId_t linkId) const;
++
++    /**
++     * Put the PHY operating on the given link to sleep, unless the STA is
++     * inside an SP, channel access is requested or gained, or power save
++     * does not apply.
++     *
++     * @param linkId the ID of the given link
++     */
++    void SleepIfIdle(linkId_t linkId);
++
++    /**
++     * Cancel the SP events scheduled on the given link.
++     *
++     * @param linkId the ID of the given link
++     */
++    void CancelSpEvents(linkId_t linkId);
++
++    /**
++     * Block the transmission of unicast frames to the AP on the given link
++     * until the next SP, so that pending (re)transmissions do not keep the
++     * STA awake past the end of an SP.
++     *
++     * @param linkId the ID of the given link
++     */
++    void BlockTxUntilNextSp(linkId_t linkId);
++
++    /**
++     * Unblock the transmission of unicast frames to the AP on the given link.
++     *
++     * @param linkId the ID of the given link
++     */
++    void UnblockTx(linkId_t linkId);
++
++    Time m_wakeInterval;  ///< TWT wake interval (the SP period)
++    Time m_wakeDuration;  ///< nominal duration of each SP
++    Time m_firstSpOffset; ///< delay or grid offset of the first SP
++    Time m_anchorTime;    ///< absolute SP grid anchor (negative = anchor at association)
++    bool m_announced;     ///< announce SP boundaries by toggling the PM bit
++    bool m_skipEmptySp;   ///< doze through SPs with nothing queued
++    double m_clockDriftPpm; ///< STA clock rate error (ppm): stretches its own SP grid
++    Time m_resyncInterval;  ///< re-anchor the grid on the AP timeline this often (0 = never)
++
++    std::map<linkId_t, EventId> m_spStartEvents; ///< per-link next SP start events
++    std::map<linkId_t, EventId> m_spEndEvents;   ///< per-link SP end events
++    std::map<linkId_t, bool> m_spOngoing;        ///< per-link flag: inside an SP
++    std::map<linkId_t, bool> m_cycleRunning;     ///< per-link flag: SP cycle scheduled
++    std::map<linkId_t, Mac48Address> m_blockedPeer; ///< per-link peer with blocked queues
++    std::map<linkId_t, bool> m_reanchorPending;     ///< per-link: re-anchor at the end of the SP
++    std::map<linkId_t, EventId> m_resyncEvents;     ///< per-link periodic resync events
++    /// per-link agreements overriding the attributes; nullopt = no agreement (doze)
++    std::map<linkId_t, std::optional<TwtLinkSchedule>> m_linkSchedules;
++};
++
++} // namespace ns3
++
++#endif /* TWT_POWER_SAVE_MANAGER_H */
+diff --git a/src/wifi/test/power-save-test.cc b/src/wifi/test/power-save-test.cc
+index 1d9bb8541..d05916781 100644
+--- a/src/wifi/test/power-save-test.cc
++++ b/src/wifi/test/power-save-test.cc
+@@ -3219,6 +3219,280 @@ WifiPsModeAttributesTest::DoRun()
+     Simulator::Destroy();
+ }
+ 
++/**
++ * @ingroup wifi-test
++ * @ingroup tests
++ *
++ * @brief Power Save Manager that puts the PHY in sleep state upon channel release
++ *
++ * This Power Save Manager exercises two behaviors that the PowerSaveManager API explicitly
++ * supports: it puts the PHY in sleep state as soon as the channel is released (unless the
++ * STA is in active mode) and it resumes the PHY from sleep state when channel access is
++ * requested. It does not schedule any wake up event on its own (e.g., to receive Beacon
++ * frames), so that tests can verify that MAC procedures do not rely on the PHY being
++ * resumed from sleep state by other means.
++ */
++class DozeOnChannelReleaseManager : public PowerSaveManager
++{
++  public:
++    /**
++     * @brief Get the type ID.
++     * @return the object TypeId
++     */
++    static TypeId GetTypeId()
++    {
++        static TypeId tid = TypeId("ns3::DozeOnChannelReleaseManager")
++                                .SetParent<PowerSaveManager>()
++                                .SetGroupName("Wifi")
++                                .AddConstructor<DozeOnChannelReleaseManager>();
++        return tid;
++    }
++
++    std::optional<Time> m_psCompleted; ///< time when the switch to power save mode completed
++    uint32_t m_dozeCount{0};           ///< number of times the PHY was put in sleep state
++
++  private:
++    void DoNotifyAssocCompleted() override
++    {
++    }
++
++    void DoNotifyDisassociation() override
++    {
++    }
++
++    void DoNotifyPmModeChanged(WifiPowerManagementMode pmMode, linkId_t linkId) override
++    {
++        if (pmMode == WIFI_PM_POWERSAVE && !m_psCompleted)
++        {
++            m_psCompleted = Simulator::Now();
++        }
++    }
++
++    void DoNotifyReceivedBeacon(const MgtBeaconHeader& beacon, linkId_t linkId) override
++    {
++    }
++
++    void DoNotifyReceivedFrameAfterPsPoll(Ptr<const WifiMpdu> mpdu, linkId_t linkId) override
++    {
++    }
++
++    void DoNotifyReceivedGroupcast(Ptr<const WifiMpdu> mpdu, linkId_t linkId) override
++    {
++    }
++
++    void DoNotifyRequestAccess(Ptr<Txop> txop, linkId_t linkId) override
++    {
++        if (auto phy = GetStaMac()->GetWifiPhy(linkId); phy->IsStateSleep())
++        {
++            phy->ResumeFromSleep();
++        }
++    }
++
++    void DoNotifyChannelReleased(Ptr<Txop> txop, linkId_t linkId) override
++    {
++        if (!GetStaMac()->IsAssociated() || GetStaMac()->GetPmMode(linkId) == WIFI_PM_ACTIVE)
++        {
++            return;
++        }
++        if (auto phy = GetStaMac()->GetWifiPhy(linkId); !phy->IsStateSleep())
++        {
++            phy->SetSleepMode(true);
++            ++m_dozeCount;
++        }
++    }
++
++    void DoTxDropped(WifiMacDropReason reason, Ptr<const WifiMpdu> mpdu) override
++    {
++    }
++};
++
++NS_OBJECT_ENSURE_REGISTERED(DozeOnChannelReleaseManager);
++
++/**
++ * @ingroup wifi-test
++ * @ingroup tests
++ *
++ * @brief Test that a PM mode switch completes despite the loss of the Data Null frame
++ *
++ * A QoS STA is requested to switch to power save mode while it has no queued frames, hence
++ * it enqueues a Data Null frame to indicate the PM mode change to the AP. The first
++ * transmission of the Data Null frame is corrupted at the AP, so that the STA does not
++ * receive the expected acknowledgment. The Power Save Manager installed on the STA puts
++ * the PHY in sleep state as soon as the channel is released after the failed attempt
++ * (which the PowerSaveManager API explicitly supports), hence channel access cannot be
++ * requested again at that time to retransmit the Data Null frame.
++ *
++ * This test verifies that the new attempt at switching the PM mode scheduled after the PM
++ * mode switch timeout requests channel access again (thus resuming the PHY from sleep
++ * state), so that the Data Null frame is retransmitted and the PM mode switch completes
++ * shortly after the PM mode switch timeout. Without such a request, the Data Null frame
++ * would be stuck in the AC queue until its lifetime expires and the PM mode switch would
++ * complete only when a subsequent attempt finds the AC queue empty and enqueues a new
++ * Data Null frame (or would never complete, if transmissions can only occur in given time
++ * windows, as is the case, e.g., with Target Wake Time).
++ */
++class WifiPmSwitchRetryTest : public TestCase
++{
++  public:
++    WifiPmSwitchRetryTest();
++
++  private:
++    void DoSetup() override;
++    void DoRun() override;
++
++    /**
++     * Callback invoked when a PHY of the STA starts transmitting a PSDU map.
++     *
++     * @param psduMap the PSDU map
++     * @param txVector the TX vector
++     * @param txPower the TX power
++     */
++    void Transmit(WifiConstPsduMap psduMap, WifiTxVector txVector, Watt_u txPower);
++
++    Ptr<ApWifiMac> m_apMac;                         ///< AP wifi MAC
++    Ptr<StaWifiMac> m_staMac;                       ///< STA wifi MAC
++    Ptr<DozeOnChannelReleaseManager> m_psManager;   ///< Power Save Manager of the STA
++    Ptr<ListErrorModel> m_apErrorModel;             ///< error model installed on the AP
++    std::vector<Time> m_nullTxTimes;                ///< times the STA transmitted a Data Null
++    const Time m_pmToggleTime{Seconds(1)};          ///< when power save mode is enabled
++    const Time m_pmModeSwitchTimeout{Seconds(0.1)}; ///< the PM mode switch timeout
++};
++
++WifiPmSwitchRetryTest::WifiPmSwitchRetryTest()
++    : TestCase("Test that a PM mode switch completes despite the loss of the Data Null frame"),
++      m_apErrorModel(CreateObject<ListErrorModel>())
++{
++}
++
++void
++WifiPmSwitchRetryTest::DoSetup()
++{
++    RngSeedManager::SetSeed(1);
++    RngSeedManager::SetRun(2);
++    int64_t streamNumber = 50;
++
++    NodeContainer wifiApNode(1);
++    NodeContainer wifiStaNode(1);
++
++    WifiHelper wifi;
++    wifi.SetStandard(WIFI_STANDARD_80211ax);
++    wifi.SetRemoteStationManager("ns3::ConstantRateWifiManager",
++                                 "DataMode",
++                                 StringValue("HeMcs0"),
++                                 "ControlMode",
++                                 StringValue("OfdmRate6Mbps"));
++
++    auto channel = CreateObject<MultiModelSpectrumChannel>();
++    SpectrumWifiPhyHelper phy;
++    phy.SetChannel(channel);
++    phy.Set("ChannelSettings", StringValue("{36, 0, BAND_5GHZ, 0}"));
++
++    WifiMacHelper mac;
++    mac.SetType("ns3::ApWifiMac",
++                "QosSupported",
++                BooleanValue(true),
++                "Ssid",
++                SsidValue(Ssid("pm-switch-ssid")));
++
++    auto apDev = wifi.Install(phy, mac, wifiApNode);
++
++    mac.SetType("ns3::StaWifiMac",
++                "QosSupported",
++                BooleanValue(true),
++                "PmModeSwitchTimeout",
++                TimeValue(m_pmModeSwitchTimeout),
++                "Ssid",
++                SsidValue(Ssid("pm-switch-ssid")));
++    mac.SetPowerSaveManager("ns3::DozeOnChannelReleaseManager");
++
++    auto staDev = wifi.Install(phy, mac, wifiStaNode);
++
++    streamNumber += WifiHelper::AssignStreams(NetDeviceContainer(apDev, staDev), streamNumber);
++
++    auto positionAlloc = CreateObject<ListPositionAllocator>();
++    positionAlloc->Add(Vector(0.0, 0.0, 0.0));
++    positionAlloc->Add(Vector(1.0, 0.0, 0.0));
++    MobilityHelper mobility;
++    mobility.SetPositionAllocator(positionAlloc);
++    mobility.SetMobilityModel("ns3::ConstantPositionMobilityModel");
++    mobility.Install(wifiApNode);
++    mobility.Install(wifiStaNode);
++
++    m_apMac = DynamicCast<ApWifiMac>(DynamicCast<WifiNetDevice>(apDev.Get(0))->GetMac());
++    m_staMac = DynamicCast<StaWifiMac>(DynamicCast<WifiNetDevice>(staDev.Get(0))->GetMac());
++    m_psManager = DynamicCast<DozeOnChannelReleaseManager>(m_staMac->GetPowerSaveManager());
++    NS_TEST_ASSERT_MSG_NE(m_psManager, nullptr, "Expected a DozeOnChannelReleaseManager");
++
++    // trace PSDUs transmitted by the STA
++    m_staMac->GetWifiPhy(0)->TraceConnectWithoutContext(
++        "PhyTxPsduBegin",
++        MakeCallback(&WifiPmSwitchRetryTest::Transmit, this));
++
++    // install the post reception error model on the AP
++    m_apMac->GetWifiPhy(0)->SetPostReceptionErrorModel(m_apErrorModel);
++}
++
++void
++WifiPmSwitchRetryTest::Transmit(WifiConstPsduMap psduMap, WifiTxVector txVector, Watt_u txPower)
++{
++    const auto psdu = psduMap.cbegin()->second;
++    const auto& hdr = psdu->GetHeader(0);
++
++    if (!hdr.IsData() || hdr.HasData())
++    {
++        return; // not a (QoS) Null frame
++    }
++
++    m_nullTxTimes.push_back(Simulator::Now());
++
++    if (m_nullTxTimes.size() == 1)
++    {
++        NS_TEST_EXPECT_MSG_EQ(hdr.IsPowerManagement(),
++                              true,
++                              "Expected the Power Management field of the Data Null frame to be "
++                              "set");
++        // corrupt the first transmission of the Data Null frame at the AP
++        m_apErrorModel->SetList({(*psdu->begin())->GetPacket()->GetUid()});
++    }
++    else
++    {
++        // do not corrupt any other frame
++        m_apErrorModel->SetList({});
++    }
++}
++
++void
++WifiPmSwitchRetryTest::DoRun()
++{
++    // enable power save mode at the time the STA (which has been idle since association)
++    // has no queued frames, so that a Data Null frame is enqueued to indicate the PM mode
++    // change to the AP
++    Simulator::Schedule(m_pmToggleTime, [this]() { m_staMac->SetPowerSaveMode({true, 0}); });
++
++    Simulator::Stop(m_pmToggleTime + Seconds(1));
++    Simulator::Run();
++
++    NS_TEST_ASSERT_MSG_GT_OR_EQ(m_nullTxTimes.size(),
++                                2,
++                                "Expected the Data Null frame to be transmitted at least twice");
++    NS_TEST_EXPECT_MSG_GT_OR_EQ(m_psManager->m_dozeCount,
++                                1,
++                                "Expected the PHY to be put in sleep state after the failed "
++                                "attempt");
++    NS_TEST_ASSERT_MSG_EQ(m_psManager->m_psCompleted.has_value(),
++                          true,
++                          "The PM mode switch never completed");
++    // the PM mode switch must complete thanks to the retransmission of the original Data
++    // Null frame triggered by the first new attempt scheduled after the PM mode switch
++    // timeout, i.e., well before the lifetime (500 ms) of the original Data Null frame
++    // expires and a subsequent attempt enqueues a new Data Null frame
++    NS_TEST_EXPECT_MSG_LT(*m_psManager->m_psCompleted,
++                          m_pmToggleTime + 2 * m_pmModeSwitchTimeout,
++                          "The PM mode switch did not complete within the expected time");
++
++    Simulator::Destroy();
++}
++
+ /**
+  * @ingroup wifi-test
+  * @ingroup tests
+@@ -3250,6 +3524,8 @@ PowerSaveTestSuite::PowerSaveTestSuite()
+                         TestCase::Duration::QUICK);
+         }
+     }
++
++    AddTestCase(new WifiPmSwitchRetryTest, TestCase::Duration::QUICK);
+ }
+ 
+ static PowerSaveTestSuite g_powerSaveTestSuite; ///< the test suite
