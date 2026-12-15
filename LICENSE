@@ -1,7 +1,7 @@
-This project contains contributions that are mostly licensed as GPLv2-only,
-but some code is licensed differently; the LICENSES directory contains
-the set of licenses present in the codebase.  The common denominator and
-requirement for contribution is compatibility with the GPLv2-only license.
+The code in this repository (the ns-3 module, the wifi patch, the scripts
+and the probe programs under artifact/) is licensed under the GNU General
+Public License version 2 only (GPL-2.0-only), the license of ns-3, which
+it extends.  The full text of that license follows.
 
 		    GNU GENERAL PUBLIC LICENSE
 		       Version 2, June 1991
